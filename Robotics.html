@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robotics Intuition Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1720;
+  --panel:#16212C;
+  --panel2:#1B2733;
+  --gridline:#22323F;
+  --ink:#E8EDF2;
+  --ink-dim:#93A6B6;
+  --muted:#57697A;
+  --amber:#F2A93B;
+  --amber-dim:#8A6626;
+  --cyan:#4FD1C5;
+  --danger:#E8604C;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  height:100vh;
+  overflow:hidden;
+}
+.app{
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  background-image:
+    linear-gradient(var(--gridline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gridline) 1px, transparent 1px);
+  background-size:34px 34px;
+  background-position:-1px -1px;
+}
+.topbar{
+  display:flex;
+  align-items:baseline;
+  gap:14px;
+  padding:16px 22px;
+  border-bottom:1px solid var(--gridline);
+  background:rgba(15,23,32,0.85);
+  backdrop-filter:blur(4px);
+  flex-shrink:0;
+}
+.brand{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:15px;
+  letter-spacing:0.14em;
+  color:var(--amber);
+  text-shadow:0 0 14px rgba(242,169,59,0.35);
+}
+.brand-mark{display:inline-block;transform:translateY(1px);margin-right:2px;}
+.brand-sub{
+  font-family:var(--sans);
+  font-size:12.5px;
+  color:var(--muted);
+  letter-spacing:0.01em;
+}
+.layout{
+  flex:1;
+  display:grid;
+  grid-template-columns:210px 1fr 300px;
+  min-height:0;
+}
+.rack{
+  border-right:1px solid var(--gridline);
+  padding:14px 10px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.rack-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 10px;
+  border-radius:6px;
+  border:1px solid transparent;
+  cursor:pointer;
+  transition:background .15s, border-color .15s;
+  color:var(--ink-dim);
+  font-family:var(--sans);
+}
+.rack-item:hover{background:var(--panel);}
+.rack-item.active{
+  background:var(--panel2);
+  border-color:var(--amber-dim);
+  color:var(--ink);
+}
+.rack-item .glyph{
+  font-family:var(--mono);
+  font-size:15px;
+  width:22px;
+  text-align:center;
+  color:var(--muted);
+}
+.rack-item.active .glyph{color:var(--amber);}
+.rack-item .label{
+  font-size:12.5px;
+  font-weight:600;
+  line-height:1.25;
+}
+.stage{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  padding:14px 18px;
+}
+.stage-head{margin-bottom:8px;}
+.stage-head h1{
+  font-family:var(--sans);
+  font-size:17px;
+  font-weight:700;
+  margin:0 0 2px 0;
+  letter-spacing:0.01em;
+}
+.stage-head p{
+  margin:0;
+  font-size:12.5px;
+  color:var(--muted);
+}
+.canvas-wrap{
+  position:relative;
+  flex:1;
+  min-height:0;
+  border:1px solid var(--gridline);
+  border-radius:8px;
+  overflow:hidden;
+  background:var(--bg);
+}
+#sim{display:block;width:100%;height:100%;cursor:crosshair;}
+.legend{
+  position:absolute;
+  top:10px;
+  left:10px;
+  font-family:var(--mono);
+  font-size:10.5px;
+  color:var(--muted);
+  line-height:1.6;
+  pointer-events:none;
+  background:rgba(15,23,32,0.55);
+  padding:6px 9px;
+  border-radius:5px;
+  border:1px solid var(--gridline);
+}
+.controls{
+  margin-top:10px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 20px;
+  padding:12px 14px;
+  background:var(--panel);
+  border:1px solid var(--gridline);
+  border-radius:8px;
+  align-items:flex-end;
+}
+.ctrl{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  min-width:130px;
+}
+.ctrl label{
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--ink-dim);
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--mono);
+}
+.ctrl label .val{color:var(--amber);}
+.ctrl input[type=range]{
+  -webkit-appearance:none;
+  width:100%;
+  height:3px;
+  background:var(--gridline);
+  border-radius:2px;
+  outline:none;
+}
+.ctrl input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:13px;height:13px;border-radius:50%;
+  background:var(--amber);
+  cursor:pointer;
+  box-shadow:0 0 6px rgba(242,169,59,0.6);
+}
+.ctrl input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;
+  background:var(--amber);border:none;
+  box-shadow:0 0 6px rgba(242,169,59,0.6);
+}
+.btn{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.04em;
+  background:var(--panel2);
+  color:var(--ink);
+  border:1px solid var(--gridline);
+  padding:9px 14px;
+  border-radius:6px;
+  cursor:pointer;
+  text-transform:uppercase;
+  transition:border-color .15s, color .15s;
+}
+.btn:hover{border-color:var(--amber-dim);color:var(--amber);}
+.btn.active{border-color:var(--amber);color:var(--amber);background:rgba(242,169,59,0.08);}
+.hint{
+  font-size:11px;
+  color:var(--muted);
+  font-family:var(--sans);
+  max-width:220px;
+}
+.readout{
+  border-left:1px solid var(--gridline);
+  padding:14px 16px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.readout-head{
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:0.12em;
+  color:var(--muted);
+  margin-top:10px;
+  margin-bottom:4px;
+}
+.readout-head:first-child{margin-top:0;}
+.readout-body{
+  font-size:12px;
+  line-height:1.6;
+}
+#readout{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--amber);
+  text-shadow:0 0 8px rgba(242,169,59,0.25);
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  background:var(--panel);
+  border:1px solid var(--gridline);
+  border-radius:6px;
+  padding:10px 12px;
+}
+#readout .row{display:flex;justify-content:space-between;gap:10px;}
+#readout .row .k{color:var(--ink-dim);text-shadow:none;font-size:11px;}
+#readout .flag{
+  margin-top:4px;
+  padding:4px 8px;
+  border-radius:4px;
+  font-size:11px;
+  text-align:center;
+  letter-spacing:0.04em;
+}
+#readout .flag.ok{background:rgba(79,209,197,0.12);color:var(--cyan);text-shadow:none;}
+#readout .flag.bad{background:rgba(232,96,76,0.14);color:var(--danger);text-shadow:none;}
+.explain{color:var(--ink-dim);font-size:12.5px;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--gridline);border-radius:4px;}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;}
+  .rack{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--gridline);}
+  .rack-item{flex-shrink:0;}
+  .readout{border-left:none;border-top:1px solid var(--gridline);}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark">&#9671;</span>ROBOTICS INTUITION LAB</div>
+    <div class="brand-sub">six things every roboticist knows and almost nobody sees</div>
+  </div>
+  <div class="layout">
+    <nav class="rack" id="rack"></nav>
+    <main class="stage">
+      <div class="stage-head">
+        <h1 id="modTitle"></h1>
+        <p id="modBlurb"></p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="sim"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="controls" id="controls"></div>
+    </main>
+    <aside class="readout">
+      <div class="readout-head">LIVE READOUT</div>
+      <div id="readout"></div>
+      <div class="readout-head">WHAT'S HAPPENING</div>
+      <div class="readout-body explain" id="explain"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- shared setup ---------- */
+const canvas=document.getElementById('sim');
+const ctx=canvas.getContext('2d');
+const rackEl=document.getElementById('rack');
+const titleEl=document.getElementById('modTitle');
+const blurbEl=document.getElementById('modBlurb');
+const controlsEl=document.getElementById('controls');
+const legendEl=document.getElementById('legend');
+const readoutEl=document.getElementById('readout');
+const explainEl=document.getElementById('explain');
+
+const COLORS={
+  bg:'#0F1720', panel:'#16212C', grid:'#22323F', ink:'#E8EDF2',
+  inkDim:'#93A6B6', muted:'#57697A', amber:'#F2A93B', cyan:'#4FD1C5', danger:'#E8604C'
+};
+
+let dpr=Math.min(window.devicePixelRatio||1,2);
+let cssW=0, cssH=0;
+function fitCanvas(){
+  const wrap=canvas.parentElement;
+  cssW=wrap.clientWidth; cssH=wrap.clientHeight;
+  canvas.width=Math.round(cssW*dpr); canvas.height=Math.round(cssH*dpr);
+  canvas.style.width=cssW+'px'; canvas.style.height=cssH+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fitCanvas);
+
+const pointer={x:0,y:0,down:false};
+function updatePointer(e){
+  const r=canvas.getBoundingClientRect();
+  const cx = e.touches? e.touches[0].clientX : e.clientX;
+  const cy = e.touches? e.touches[0].clientY : e.clientY;
+  pointer.x=cx-r.left; pointer.y=cy-r.top;
+}
+canvas.addEventListener('pointerdown',e=>{pointer.down=true;updatePointer(e);cur().onPointerDown&&cur().onPointerDown();});
+canvas.addEventListener('pointermove',e=>{updatePointer(e);cur().onPointerMove&&cur().onPointerMove();});
+window.addEventListener('pointerup',()=>{pointer.down=false;cur().onPointerUp&&cur().onPointerUp();});
+
+function clearCanvas(){
+  ctx.fillStyle=COLORS.bg;
+  ctx.fillRect(0,0,cssW,cssH);
+}
+
+/* ---------- small math helpers ---------- */
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function deg(r){return (r*180/Math.PI).toFixed(1);}
+
+// inverse of [[a,b],[c,d]]
+function mat2Inv(a,b,c,d){
+  const det=a*d-b*c;
+  if(Math.abs(det)<1e-9) return null;
+  const id=1/det;
+  return [[d*id,-b*id],[-c*id,a*id]];
+}
+// eigen-decomp of symmetric [[a,b],[b,d]]
+function sym2Eig(a,b,d){
+  const tr=a+d, det=a*d-b*b;
+  const disc=Math.sqrt(Math.max(tr*tr/4-det,0));
+  const l1=tr/2+disc, l2=tr/2-disc;
+  let angle;
+  if(Math.abs(b)<1e-9){ angle = a>=d?0:Math.PI/2; }
+  else{ angle=Math.atan2(l1-a,b); }
+  return {l1,l2,angle};
+}
+
+function fmtNum(v,dp){ if(!isFinite(v)) return '--'; return v.toFixed(dp===undefined?2:dp); }
+
+function rowHTML(k,v,unit){
+  return '<div class="row"><span class="k">'+k+'</span><span>'+v+(unit?(' '+unit):'')+'</span></div>';
+}
+function flagHTML(text,ok){
+  return '<div class="flag '+(ok?'ok':'bad')+'">'+text+'</div>';
+}
+
+/* =========================================================================
+   MODULE 1 — SINGULARITY / MANIPULABILITY EXPLORER
+   ========================================================================= */
+const M1=(function(){
+  const l1=1.35,l2=1.05; // meters
+  let t1=0.7,t2=0.9;
+  let field=null; // precomputed manipulability heatmap
+  let scale, ox, oy;
+
+  function layout(){
+    scale = Math.min(cssW,cssH)/(2*(l1+l2)*1.15);
+    ox = cssW*0.42; oy = cssH*0.58;
+  }
+  function fk(a1,a2){
+    const x1=l1*Math.cos(a1), y1=l1*Math.sin(a1);
+    const x2=x1+l2*Math.cos(a1+a2), y2=y1+l2*Math.sin(a1+a2);
+    return {x1,y1,x2,y2};
+  }
+  function jac(a1,a2){
+    const s1=Math.sin(a1), c1=Math.cos(a1), s12=Math.sin(a1+a2), c12=Math.cos(a1+a2);
+    return [
+      [-l1*s1-l2*s12, -l2*s12],
+      [ l1*c1+l2*c12,  l2*c12]
+    ];
+  }
+  function ikFromWorld(x,y){
+    let r2=x*x+y*y;
+    const rmax=(l1+l2)*0.999, rmin=Math.abs(l1-l2)*1.001+0.01;
+    let r=Math.sqrt(r2);
+    if(r>rmax){ x*=rmax/r; y*=rmax/r; r2=x*x+y*y; }
+    if(r<rmin){ const k=rmin/(r||1e-6); x*=k; y*=k; r2=x*x+y*y; }
+    let cosT2=(r2-l1*l1-l2*l2)/(2*l1*l2);
+    cosT2=clamp(cosT2,-1,1);
+    const s2=Math.sqrt(1-cosT2*cosT2);
+    const nt2=Math.atan2(s2,cosT2); // elbow-down solution
+    const k1=l1+l2*cosT2, k2=l2*s2;
+    const nt1=Math.atan2(y,x)-Math.atan2(k2,k1);
+    return {t1:nt1,t2:nt2};
+  }
+  function buildField(){
+    const N=64;
+    field=[];
+    for(let i=0;i<N;i++){
+      const a1=-Math.PI+ (2*Math.PI)*i/N;
+      const row=[];
+      for(let j=0;j<N;j++){
+        const a2=(2*Math.PI)*j/N - Math.PI;
+        const J=jac(a1,a2);
+        const detJ=J[0][0]*J[1][1]-J[0][1]*J[1][0];
+        row.push(detJ);
+      }
+      field.push(row);
+    }
+  }
+  function manipColor(m,maxM){
+    const t=clamp(m/maxM,0,1);
+    // amber (low) -> cyan (high) blend, dark for near-zero
+    const r1=232,g1=96,b1=76;    // danger red near singular
+    const r2=242,g2=169,b2=59;   // amber mid
+    const r3=79,g3=209,b3=197;   // cyan healthy
+    let r,g,b;
+    if(t<0.5){
+      const u=t/0.5; r=r1+(r2-r1)*u; g=g1+(g2-g1)*u; b=b1+(b2-b1)*u;
+    }else{
+      const u=(t-0.5)/0.5; r=r2+(r3-r2)*u; g=g2+(g3-g2)*u; b=b2+(b3-b2)*u;
+    }
+    return 'rgb('+r|0+','+g|0+','+b|0+')';
+  }
+
+  return {
+    id:'singularity', glyph:'&#8735;', label:'Manipulability & Singularities',
+    blurb:'Drag the tool tip. Watch the ellipse show how freely the arm can move — and collapse near a singularity.',
+    explain:'The colored patch at the tool tip is the <b>manipulability ellipse</b>: it maps a fixed effort in joint space to how far the tip can actually move in each direction. Near full stretch or full fold, the ellipse collapses to a sliver — a <b>singularity</b>, where the arm loses a direction of motion no matter how hard the motors push.',
+    controlsHTML:'<div class="hint">Drag anywhere in the workspace to move the tool tip. The background shading is precomputed manipulability across the whole reachable workspace.</div>',
+    onMount(){ layout(); buildField(); },
+    onResize(){ layout(); },
+    onPointerDown(){ this._drag(); },
+    onPointerMove(){ if(pointer.down) this._drag(); },
+    _drag(){
+      const x=(pointer.x-ox)/scale, y=-(pointer.y-oy)/scale;
+      const sol=ikFromWorld(x,y);
+      t1=sol.t1; t2=sol.t2;
+    },
+    update(dt){},
+    render(){
+      clearCanvas();
+      // faint workspace ring
+      ctx.save();
+      ctx.strokeStyle='rgba(255,255,255,0.05)';
+      ctx.beginPath(); ctx.arc(ox,oy,(l1+l2)*scale,0,7); ctx.stroke();
+      ctx.restore();
+
+      // heatmap dots across workspace (sample by scanning x,y grid, IK, lookup field)
+      let maxM=0;
+      for(const row of field) for(const v of row) maxM=Math.max(maxM,Math.abs(v));
+      const step=10;
+      for(let px=0;px<cssW;px+=step){
+        for(let py=0;py<cssH;py+=step){
+          const x=(px-ox)/scale, y=-(py-oy)/scale;
+          const r=Math.hypot(x,y);
+          if(r>l1+l2||r<Math.abs(l1-l2)) continue;
+          const sol=ikFromWorld(x,y);
+          const J=jac(sol.t1,sol.t2);
+          const detJ=Math.abs(J[0][0]*J[1][1]-J[0][1]*J[1][0]);
+          ctx.fillStyle=manipColor(detJ,maxM);
+          ctx.globalAlpha=0.16;
+          ctx.fillRect(px-step/2,py-step/2,step-1,step-1);
+        }
+      }
+      ctx.globalAlpha=1;
+
+      const p=fk(t1,t2);
+      const j1x=ox+p.x1*scale, j1y=oy-p.y1*scale;
+      const j2x=ox+p.x2*scale, j2y=oy-p.y2*scale;
+
+      // links
+      ctx.lineCap='round';
+      ctx.strokeStyle=COLORS.inkDim; ctx.lineWidth=7;
+      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(j1x,j1y); ctx.stroke();
+      ctx.strokeStyle=COLORS.ink;
+      ctx.beginPath(); ctx.moveTo(j1x,j1y); ctx.lineTo(j2x,j2y); ctx.stroke();
+
+      // manipulability ellipse at tip
+      const J=jac(t1,t2);
+      const M=[[J[0][0]*J[0][0]+J[0][1]*J[0][1], J[0][0]*J[1][0]+J[0][1]*J[1][1]],
+               [J[1][0]*J[0][0]+J[1][1]*J[0][1], J[1][0]*J[1][0]+J[1][1]*J[1][1]]];
+      const eig=sym2Eig(M[0][0],M[0][1],M[1][1]);
+      const s1=Math.sqrt(Math.max(eig.l1,0)), s2=Math.sqrt(Math.max(eig.l2,0));
+      const detJ=J[0][0]*J[1][1]-J[0][1]*J[1][0];
+      ctx.save();
+      ctx.translate(j2x,j2y);
+      ctx.rotate(-eig.angle);
+      ctx.strokeStyle= s2<0.06*s1 ? COLORS.danger : COLORS.amber;
+      ctx.fillStyle='rgba(242,169,59,0.10)';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.ellipse(0,0,Math.max(s1*scale*0.35,3),Math.max(s2*scale*0.35,3),0,0,7);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // joints
+      [ [ox,oy],[j1x,j1y],[j2x,j2y] ].forEach(([x,y],i)=>{
+        ctx.beginPath(); ctx.arc(x,y,i===0?7:5.5,0,7);
+        ctx.fillStyle= i===2? COLORS.amber : COLORS.panel;
+        ctx.fill(); ctx.strokeStyle=COLORS.ink; ctx.lineWidth=1.5; ctx.stroke();
+      });
+
+      const kappa = (s2>1e-4)? (s1/s2) : Infinity;
+      readoutEl.innerHTML =
+        rowHTML('&theta;1',deg(t1),'deg')+
+        rowHTML('&theta;2',deg(t2),'deg')+
+        rowHTML('det(J)',fmtNum(detJ,3))+
+        rowHTML('&sigma; max',fmtNum(s1,3))+
+        rowHTML('&sigma; min',fmtNum(s2,3))+
+        rowHTML('condition &kappa;', isFinite(kappa)?fmtNum(kappa,1):'&infin;')+
+        flagHTML(isFinite(kappa)&&kappa<8 ? 'WELL-CONDITIONED' : 'NEAR SINGULAR', isFinite(kappa)&&kappa<8);
+    }
+  };
+})();
+
+/* =========================================================================
+   MODULE 2 — TORQUE-LIMITED REALITY CHECK
+   ========================================================================= */
+const M2=(function(){
+  const l1=1.35,l2=1.05, lc1=l1/2, lc2=l2/2, g=9.81;
+  let t1=0.7,t2=0.9;
+  let m1=2.2,m2=1.6, payload=1.0, tauMax=14;
+  let grid=null; const N=46;
+  let scaleArm, oxArm, oyArm;
+  let panelX0,panelW,panelY0,panelH;
+
+  function layout(){
+    scaleArm = Math.min(cssW*0.55,cssH)/(2*(l1+l2)*1.15);
+    oxArm = cssW*0.27; oyArm = cssH*0.6;
+    panelX0 = cssW*0.58; panelW = cssW*0.38;
+    panelY0 = cssH*0.12; panelH = cssH*0.76;
+  }
+  function fk(a1,a2){
+    const x1=l1*Math.cos(a1), y1=l1*Math.sin(a1);
+    const x2=x1+l2*Math.cos(a1+a2), y2=y1+l2*Math.sin(a1+a2);
+    return {x1,y1,x2,y2};
+  }
+  function torques(a1,a2){
+    let gj1 = (m1*lc1+m2*l1)*g*Math.cos(a1) + m2*lc2*g*Math.cos(a1+a2);
+    let gj2 = m2*lc2*g*Math.cos(a1+a2);
+    // payload at tip
+    gj1 += payload*g*(l1*Math.cos(a1)+l2*Math.cos(a1+a2));
+    gj2 += payload*g*(l2*Math.cos(a1+a2));
+    return [gj1,gj2];
+  }
+  function buildGrid(){
+    grid=[];
+    for(let i=0;i<N;i++){
+      const a1=-Math.PI + 2*Math.PI*i/N;
+      const row=[];
+      for(let j=0;j<N;j++){
+        const a2=-Math.PI + 2*Math.PI*j/N;
+        const [gj1,gj2]=torques(a1,a2);
+        row.push( (Math.abs(gj1)<=tauMax && Math.abs(gj2)<=tauMax) ? 1:0 );
+      }
+      grid.push(row);
+    }
+  }
+  function ikFromWorld(x,y){
+    let r2=x*x+y*y;
+    const rmax=(l1+l2)*0.999, rmin=Math.abs(l1-l2)*1.001+0.01;
+    let r=Math.sqrt(r2);
+    if(r>rmax){ x*=rmax/r; y*=rmax/r; r2=x*x+y*y; }
+    if(r<rmin){ const k=rmin/(r||1e-6); x*=k; y*=k; r2=x*x+y*y; }
+    let cosT2=(r2-l1*l1-l2*l2)/(2*l1*l2);
+    cosT2=clamp(cosT2,-1,1);
+    const s2=Math.sqrt(1-cosT2*cosT2);
+    const nt2=Math.atan2(s2,cosT2);
+    const k1=l1+l2*cosT2, k2=l2*s2;
+    const nt1=Math.atan2(y,x)-Math.atan2(k2,k1);
+    return {t1:nt1,t2:nt2};
+  }
+
+  return {
+    id:'torque', glyph:'&#9878;', label:'Torque-Limited Reality',
+    blurb:'Kinematics says the arm can reach anywhere in the circle. Gravity and finite motor torque disagree.',
+    explain:'Most sims assume infinite motor strength. Here each joint has a real torque ceiling. The right panel is <b>configuration space</b> (&theta;1 vs &theta;2): green cells are poses the motors can actually hold against gravity and payload, red cells are poses that would stall the motors. Raise the payload or lower torque limit and watch the green region shrink.',
+    controlsHTML:
+      '<div class="ctrl"><label>Motor torque limit<span class="val" id="c2_taul">'+tauMax+'</span></label>'+
+      '<input type="range" id="c2_tau" min="2" max="30" step="0.5" value="'+tauMax+'"></div>'+
+      '<div class="ctrl"><label>Payload mass<span class="val" id="c2_payl">'+payload+'</span></label>'+
+      '<input type="range" id="c2_pay" min="0" max="4" step="0.1" value="'+payload+'"></div>'+
+      '<div class="ctrl"><label>Link 1 mass<span class="val" id="c2_m1l">'+m1+'</span></label>'+
+      '<input type="range" id="c2_m1" min="0.5" max="5" step="0.1" value="'+m1+'"></div>'+
+      '<div class="ctrl"><label>Link 2 mass<span class="val" id="c2_m2l">'+m2+'</span></label>'+
+      '<input type="range" id="c2_m2" min="0.5" max="5" step="0.1" value="'+m2+'"></div>',
+    onMount(){
+      layout(); buildGrid();
+      const tau=document.getElementById('c2_tau'), pay=document.getElementById('c2_pay');
+      const mm1=document.getElementById('c2_m1'), mm2=document.getElementById('c2_m2');
+      tau.addEventListener('input',()=>{tauMax=+tau.value; document.getElementById('c2_taul').textContent=tauMax; buildGrid();});
+      pay.addEventListener('input',()=>{payload=+pay.value; document.getElementById('c2_payl').textContent=payload; buildGrid();});
+      mm1.addEventListener('input',()=>{m1=+mm1.value; document.getElementById('c2_m1l').textContent=m1; buildGrid();});
+      mm2.addEventListener('input',()=>{m2=+mm2.value; document.getElementById('c2_m2l').textContent=m2; buildGrid();});
+    },
+    onResize(){ layout(); },
+    onPointerDown(){ this._drag(); },
+    onPointerMove(){ if(pointer.down) this._drag(); },
+    _drag(){
+      const x=(pointer.x-oxArm)/scaleArm, y=-(pointer.y-oyArm)/scaleArm;
+      const sol=ikFromWorld(x,y);
+      t1=sol.t1; t2=sol.t2;
+    },
+    update(dt){},
+    render(){
+      clearCanvas();
+      const p=fk(t1,t2);
+      const j1x=oxArm+p.x1*scaleArm, j1y=oyArm-p.y1*scaleArm;
+      const j2x=oxArm+p.x2*scaleArm, j2y=oyArm-p.y2*scaleArm;
+      const [gj1,gj2]=torques(t1,t2);
+      const feasible = Math.abs(gj1)<=tauMax && Math.abs(gj2)<=tauMax;
+      const armCol = feasible? COLORS.cyan : COLORS.danger;
+
+      ctx.strokeStyle='rgba(255,255,255,0.05)';
+      ctx.beginPath(); ctx.arc(oxArm,oyArm,(l1+l2)*scaleArm,0,7); ctx.stroke();
+
+      ctx.lineCap='round';
+      ctx.strokeStyle=armCol; ctx.lineWidth=7;
+      ctx.beginPath(); ctx.moveTo(oxArm,oyArm); ctx.lineTo(j1x,j1y); ctx.stroke();
+      ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(j1x,j1y); ctx.lineTo(j2x,j2y); ctx.stroke();
+
+      // payload mass at tip
+      ctx.fillStyle=COLORS.amber;
+      ctx.beginPath(); ctx.arc(j2x,j2y,4+payload*2.2,0,7); ctx.fill();
+
+      [ [oxArm,oyArm,Math.abs(gj1)>tauMax],[j1x,j1y,Math.abs(gj2)>tauMax] ].forEach(([x,y,over])=>{
+        ctx.beginPath(); ctx.arc(x,y,7,0,7);
+        ctx.fillStyle= over? COLORS.danger : COLORS.panel;
+        ctx.fill(); ctx.strokeStyle=COLORS.ink; ctx.lineWidth=1.5; ctx.stroke();
+      });
+
+      // config-space panel
+      ctx.strokeStyle=COLORS.grid; ctx.strokeRect(panelX0,panelY0,panelW,panelH);
+      const cw=panelW/N, ch=panelH/N;
+      for(let i=0;i<N;i++){
+        for(let j=0;j<N;j++){
+          ctx.fillStyle = grid[i][j]? 'rgba(79,209,197,0.35)' : 'rgba(232,96,76,0.30)';
+          ctx.fillRect(panelX0+i*cw, panelY0+panelH-(j+1)*ch, cw+0.6, ch+0.6);
+        }
+      }
+      const ci = ( (t1+Math.PI)/(2*Math.PI) )*N;
+      const cj = ( (t2+Math.PI)/(2*Math.PI) )*N;
+      const mx=panelX0+ci*cw, my=panelY0+panelH-cj*ch;
+      ctx.beginPath(); ctx.arc(mx,my,5,0,7);
+      ctx.fillStyle=COLORS.ink; ctx.fill(); ctx.strokeStyle=COLORS.bg; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle=COLORS.muted; ctx.font='10px '+"'JetBrains Mono'";
+      ctx.fillText('config space (\u03B81 \u00D7 \u03B82)',panelX0,panelY0-6);
+
+      readoutEl.innerHTML =
+        rowHTML('&theta;1',deg(t1),'deg')+
+        rowHTML('&theta;2',deg(t2),'deg')+
+        rowHTML('&tau;1 needed',fmtNum(gj1,1),'N&middot;m')+
+        rowHTML('&tau;2 needed',fmtNum(gj2,1),'N&middot;m')+
+        rowHTML('&tau; limit',fmtNum(tauMax,1),'N&middot;m')+
+        flagHTML(feasible?'MOTORS CAN HOLD THIS POSE':'MOTORS WOULD STALL', feasible);
+    }
+  };
+})();
+
+/* =========================================================================
+   MODULE 3 — ACROBOT SWING-UP (underactuated)
+   ========================================================================= */
+const M3=(function(){
+  const m1=1,m2=1,l1=1,l2=1,lc1=0.5,lc2=0.5,I1=1/12*m1*l1*l1,I2=1/12*m2*l2*l2,g=9.81;
+  let t1=Math.PI+0.05, t2=0.0, dt1=0, dt2=0; // hanging down + tiny nudge
+  let motorOn=true, kGain=9, tauMax=6;
+  let ox,oy,scale;
+  let trail=[];
+  const Etop = (m1*lc1+m2*l1)*g + m2*lc2*g;
+
+  function layout(){ scale=Math.min(cssW,cssH*0.75)/ (2*(l1+l2)*1.3); ox=cssW*0.5; oy=cssH*0.32; }
+
+  function dynamics(a1,a2,w1,w2,tau2){
+    const d11=m1*lc1*lc1+m2*(l1*l1+lc2*lc2+2*l1*lc2*Math.cos(a2))+I1+I2;
+    const d12=m2*(lc2*lc2+l1*lc2*Math.cos(a2))+I2;
+    const d22=m2*lc2*lc2+I2;
+    const h=-m2*l1*lc2*Math.sin(a2);
+    const c1=h*w2*w2 + 2*h*w1*w2;
+    const c2=-h*w1*w1;
+    const g1=(m1*lc1+m2*l1)*g*Math.cos(a1)+m2*lc2*g*Math.cos(a1+a2);
+    const g2=m2*lc2*g*Math.cos(a1+a2);
+    const b1=0.02, b2=0.02; // small joint damping for realism/stability
+    const rhs1 = 0 - c1 - g1 - b1*w1;
+    const rhs2 = tau2 - c2 - g2 - b2*w2;
+    const inv=mat2Inv(d11,d12,d12,d22);
+    if(!inv) return [0,0];
+    return [ inv[0][0]*rhs1+inv[0][1]*rhs2, inv[1][0]*rhs1+inv[1][1]*rhs2 ];
+  }
+  function energy(a1,a2,w1,w2){
+    const d11=m1*lc1*lc1+m2*(l1*l1+lc2*lc2+2*l1*lc2*Math.cos(a2))+I1+I2;
+    const d12=m2*(lc2*lc2+l1*lc2*Math.cos(a2))+I2;
+    const d22=m2*lc2*lc2+I2;
+    const KE=0.5*(d11*w1*w1+2*d12*w1*w2+d22*w2*w2);
+    const PE=-(m1*lc1+m2*l1)*g*Math.cos(a1) - m2*lc2*g*Math.cos(a1+a2);
+    return KE+PE;
+  }
+
+  return {
+    id:'acrobot', glyph:'&#8635;', label:'Underactuated Swing-Up',
+    blurb:'One motor, two joints. No direct path to the top — the arm has to pump energy in, like a gymnast building a swing.',
+    explain:'The shoulder joint has <b>no motor</b> — only gravity acts on it. The elbow motor pumps energy in and out of the system each swing (an <b>energy-shaping controller</b>), until there is enough total energy to reach the inverted position. This is the classic proof that "more degrees of freedom than actuators" does not mean "unreachable" — it means you need a smarter controller, not a stronger one.',
+    controlsHTML:
+      '<div class="ctrl"><label>Pump gain<span class="val" id="c3_kl">'+kGain+'</span></label>'+
+      '<input type="range" id="c3_k" min="2" max="20" step="0.5" value="'+kGain+'"></div>'+
+      '<div class="ctrl"><label>Elbow torque limit<span class="val" id="c3_tl">'+tauMax+'</span></label>'+
+      '<input type="range" id="c3_t" min="1" max="14" step="0.5" value="'+tauMax+'"></div>'+
+      '<button class="btn active" id="c3_motor">Motor: ON</button>'+
+      '<button class="btn" id="c3_reset">Reset</button>',
+    onMount(){
+      layout(); trail=[];
+      document.getElementById('c3_k').addEventListener('input',e=>{kGain=+e.target.value;document.getElementById('c3_kl').textContent=kGain;});
+      document.getElementById('c3_t').addEventListener('input',e=>{tauMax=+e.target.value;document.getElementById('c3_tl').textContent=tauMax;});
+      const mb=document.getElementById('c3_motor');
+      mb.addEventListener('click',()=>{motorOn=!motorOn; mb.textContent='Motor: '+(motorOn?'ON':'OFF'); mb.classList.toggle('active',motorOn);});
+      document.getElementById('c3_reset').addEventListener('click',()=>{t1=Math.PI+0.05;t2=0;dt1=0;dt2=0;trail=[];});
+    },
+    onResize(){ layout(); },
+    update(dt){
+      const sub=8; const h=Math.min(dt,0.033)/sub;
+      for(let s=0;s<sub;s++){
+        const E=energy(t1,t2,dt1,dt2);
+        const Ediff=Etop-E;
+        let tau2=0;
+        const nearTop = Math.cos(t1)<-0.92 && Math.abs(dt1)<3.5 && Math.abs(dt2)<4;
+        if(motorOn){
+          if(nearTop){
+            tau2 = -8*(t2-0) - 1.4*dt2; // simple catch/balance near inverted
+          } else {
+            tau2 = kGain*dt2*Ediff*0.6;
+          }
+          tau2 = clamp(tau2,-tauMax,tauMax);
+        }
+        const [a1acc,a2acc]=dynamics(t1,t2,dt1,dt2,tau2);
+        dt1+=a1acc*h; dt2+=a2acc*h;
+        t1+=dt1*h; t2+=dt2*h;
+        this._lastTau=tau2;
+      }
+      const p2=this._tip();
+      trail.push(p2);
+      if(trail.length>140) trail.shift();
+    },
+    _fk(){
+      const x1=l1*Math.sin(t1), y1=-l1*Math.cos(t1);
+      const x2=x1+l2*Math.sin(t1+t2), y2=y1-l2*Math.cos(t1+t2);
+      return {x1,y1,x2,y2};
+    },
+    _tip(){ const p=this._fk(); return {x:ox+p.x2*scale, y:oy-p.y2*scale}; },
+    render(){
+      clearCanvas();
+      const p=this._fk();
+      const j1x=ox+p.x1*scale, j1y=oy-p.y1*scale;
+      const j2x=ox+p.x2*scale, j2y=oy-p.y2*scale;
+
+      // pivot mount
+      ctx.fillStyle=COLORS.grid;
+      ctx.fillRect(ox-30,oy-6,60,6);
+
+      // trail
+      ctx.beginPath();
+      trail.forEach((pt,i)=>{ i? ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y); });
+      ctx.strokeStyle='rgba(79,209,197,0.35)'; ctx.lineWidth=1.5; ctx.stroke();
+
+      ctx.lineCap='round';
+      ctx.strokeStyle=COLORS.inkDim; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(j1x,j1y); ctx.stroke();
+      ctx.strokeStyle=COLORS.amber; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(j1x,j1y); ctx.lineTo(j2x,j2y); ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(ox,oy,6,0,7); ctx.fillStyle=COLORS.panel; ctx.fill(); ctx.strokeStyle=COLORS.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(j1x,j1y,5,0,7); ctx.fillStyle=COLORS.panel; ctx.fill(); ctx.strokeStyle=COLORS.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(j2x,j2y,6,0,7); ctx.fillStyle=COLORS.cyan; ctx.fill();
+
+      // energy gauge
+      const E=energy(t1,t2,dt1,dt2);
+      const gx=cssW-46, gy0=cssH*0.15, gh=cssH*0.55;
+      ctx.strokeStyle=COLORS.grid; ctx.strokeRect(gx,gy0,18,gh);
+      const frac=clamp((E-(- (m1*lc1+m2*l1)*g - m2*lc2*g))/(Etop-(-(m1*lc1+m2*l1)*g-m2*lc2*g)),0,1);
+      ctx.fillStyle=COLORS.amber;
+      ctx.fillRect(gx,gy0+gh*(1-frac),18,gh*frac);
+      ctx.fillStyle=COLORS.muted; ctx.font='9.5px JetBrains Mono';
+      ctx.save(); ctx.translate(gx-4,gy0+gh+14); ctx.fillText('ENERGY',0,0); ctx.restore();
+
+      readoutEl.innerHTML =
+        rowHTML('&theta;1 (shoulder)',deg(((t1%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-180*Math.PI/180*0),'deg')+
+        rowHTML('&theta;2 (elbow)',deg(t2),'deg')+
+        rowHTML('energy E',fmtNum(E,1))+
+        rowHTML('energy target',fmtNum(Etop,1))+
+        rowHTML('&tau; elbow',fmtNum(this._lastTau||0,1),'N&middot;m')+
+        flagHTML(Math.cos(t1)<-0.85?'NEAR INVERTED':'PUMPING ENERGY', Math.cos(t1)<-0.85);
+    }
+  };
+})();
+
+/* =========================================================================
+   MODULE 4 — NULL-SPACE MOTION VISUALIZER
+   ========================================================================= */
+const M4=(function(){
+  const L=[1.0,0.95,0.75];
+  let t=[0.5,0.6,-0.35];
+  let target=null;
+  let ox,oy,scale;
+  let auto=true, phase=0, speed=1.0;
+  let ghostJ2=[], ghostJ3=[];
+
+  function layout(){ scale=Math.min(cssW,cssH)/(2*(L[0]+L[1]+L[2])*1.15); ox=cssW*0.42; oy=cssH*0.55; }
+  function fk(th){
+    const a1=th[0],a2=th[0]+th[1],a3=th[0]+th[1]+th[2];
+    const x1=L[0]*Math.cos(a1), y1=L[0]*Math.sin(a1);
+    const x2=x1+L[1]*Math.cos(a2), y2=y1+L[1]*Math.sin(a2);
+    const x3=x2+L[2]*Math.cos(a3), y3=y2+L[2]*Math.sin(a3);
+    return {x1,y1,x2,y2,x3,y3};
+  }
+  function jac(th){
+    const a1=th[0],a2=th[0]+th[1],a3=th[0]+th[1]+th[2];
+    const s1=Math.sin(a1),c1=Math.cos(a1),s2=Math.sin(a2),c2=Math.cos(a2),s3=Math.sin(a3),c3=Math.cos(a3);
+    const J11=-L[0]*s1-L[1]*s2-L[2]*s3, J12=-L[1]*s2-L[2]*s3, J13=-L[2]*s3;
+    const J21= L[0]*c1+L[1]*c2+L[2]*c3, J22= L[1]*c2+L[2]*c3, J23= L[2]*c3;
+    return [[J11,J12,J13],[J21,J22,J23]];
+  }
+  function pinvAndNull(J){
+    const JJt00=J[0][0]*J[0][0]+J[0][1]*J[0][1]+J[0][2]*J[0][2];
+    const JJt01=J[0][0]*J[1][0]+J[0][1]*J[1][1]+J[0][2]*J[1][2];
+    const JJt11=J[1][0]*J[1][0]+J[1][1]*J[1][1]+J[1][2]*J[1][2];
+    const inv=mat2Inv(JJt00,JJt01,JJt01,JJt11);
+    if(!inv) return null;
+    // Jplus = J^T * inv  (3x2)
+    const Jp=[[0,0],[0,0],[0,0]];
+    for(let i=0;i<3;i++){
+      Jp[i][0]=J[0][i]*inv[0][0]+J[1][i]*inv[1][0];
+      Jp[i][1]=J[0][i]*inv[0][1]+J[1][i]*inv[1][1];
+    }
+    // N = I - Jp*J  (3x3)
+    const N=[[0,0,0],[0,0,0],[0,0,0]];
+    for(let i=0;i<3;i++){
+      for(let j=0;j<3;j++){
+        let v=(i===j?1:0);
+        v -= Jp[i][0]*J[0][j]+Jp[i][1]*J[1][j];
+        N[i][j]=v;
+      }
+    }
+    return {Jp,N};
+  }
+
+  return {
+    id:'nullspace', glyph:'&#8916;', label:'Null-Space Motion',
+    blurb:'A robot can move its joints without moving its hand at all. Watch the elbow wiggle while the tip stays locked.',
+    explain:'This arm has 3 joints but the tip only needs 2 numbers (x,y) — one extra, "redundant" degree of freedom. The <b>null-space projector</b> N = I &minus; J&#8314;J finds joint motions that produce exactly zero tip motion. The tip target never moves; everything you see moving is "free" internal motion. Real robots use this to avoid obstacles or joint limits without disturbing the task.',
+    controlsHTML:
+      '<button class="btn active" id="c4_auto">Auto-wiggle: ON</button>'+
+      '<div class="ctrl"><label>Wiggle speed<span class="val" id="c4_sl">'+speed+'</span></label>'+
+      '<input type="range" id="c4_speed" min="0.2" max="3" step="0.1" value="'+speed+'"></div>'+
+      '<div class="hint">Or drag the manual slider to drive the null-space directly.</div>'+
+      '<div class="ctrl"><label>Manual drive</label><input type="range" id="c4_manual" min="-1" max="1" step="0.02" value="0"></div>',
+    onMount(){
+      layout();
+      const p=fk(t); target={x:p.x3,y:p.y3};
+      const ab=document.getElementById('c4_auto');
+      ab.addEventListener('click',()=>{auto=!auto; ab.textContent='Auto-wiggle: '+(auto?'ON':'OFF'); ab.classList.toggle('active',auto);});
+      document.getElementById('c4_speed').addEventListener('input',e=>{speed=+e.target.value; document.getElementById('c4_sl').textContent=speed;});
+      this._manual=0;
+      document.getElementById('c4_manual').addEventListener('input',e=>{this._manual=+e.target.value;});
+    },
+    onResize(){ layout(); },
+    update(dt){
+      let s;
+      if(auto){ phase+=dt*speed; s=Math.sin(phase); }
+      else { s=this._manual||0; }
+      const J=jac(t);
+      const pn=pinvAndNull(J);
+      if(pn){
+        const drive=[s*1.0, s*0.35, -s*0.7];
+        const w=[0,0,0];
+        for(let i=0;i<3;i++){ let v=0; for(let j=0;j<3;j++) v+=pn.N[i][j]*drive[j]; w[i]=v; }
+        for(let i=0;i<3;i++) t[i]+=w[i]*dt;
+      }
+      // damped correction to keep tip pinned to target (kill numerical drift)
+      for(let iter=0;iter<2;iter++){
+        const p=fk(t);
+        const ex=target.x-p.x3, ey=target.y-p.y3;
+        const J2=jac(t);
+        const pn2=pinvAndNull(J2);
+        if(pn2){
+          const dth=[
+            pn2.Jp[0][0]*ex+pn2.Jp[0][1]*ey,
+            pn2.Jp[1][0]*ex+pn2.Jp[1][1]*ey,
+            pn2.Jp[2][0]*ex+pn2.Jp[2][1]*ey
+          ];
+          t[0]+=dth[0]*0.6; t[1]+=dth[1]*0.6; t[2]+=dth[2]*0.6;
+        }
+      }
+      const p=fk(t);
+      ghostJ2.push({x:ox+p.x1*scale,y:oy-p.y1*scale});
+      ghostJ3.push({x:ox+p.x2*scale,y:oy-p.y2*scale});
+      if(ghostJ2.length>90){ghostJ2.shift();ghostJ3.shift();}
+    },
+    render(){
+      clearCanvas();
+      const p=fk(t);
+      const j1={x:ox+p.x1*scale,y:oy-p.y1*scale};
+      const j2={x:ox+p.x2*scale,y:oy-p.y2*scale};
+      const j3={x:ox+p.x3*scale,y:oy-p.y3*scale};
+      const tgt={x:ox+target.x*scale,y:oy-target.y*scale};
+
+      // ghost trails
+      ctx.beginPath(); ghostJ2.forEach((pt,i)=>{i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y);});
+      ctx.strokeStyle='rgba(79,209,197,0.28)'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.beginPath(); ghostJ3.forEach((pt,i)=>{i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y);});
+      ctx.strokeStyle='rgba(242,169,59,0.28)'; ctx.lineWidth=1.5; ctx.stroke();
+
+      // target crosshair
+      ctx.strokeStyle=COLORS.danger; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(tgt.x-9,tgt.y); ctx.lineTo(tgt.x+9,tgt.y);
+      ctx.moveTo(tgt.x,tgt.y-9); ctx.lineTo(tgt.x,tgt.y+9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tgt.x,tgt.y,11,0,7); ctx.stroke();
+
+      ctx.lineCap='round'; ctx.lineWidth=6.5;
+      ctx.strokeStyle=COLORS.inkDim;
+      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(j1.x,j1.y); ctx.stroke();
+      ctx.strokeStyle=COLORS.cyan;
+      ctx.beginPath(); ctx.moveTo(j1.x,j1.y); ctx.lineTo(j2.x,j2.y); ctx.stroke();
+      ctx.strokeStyle=COLORS.amber;
+      ctx.beginPath(); ctx.moveTo(j2.x,j2.y); ctx.lineTo(j3.x,j3.y); ctx.stroke();
+
+      [[ox,oy],[j1.x,j1.y],[j2.x,j2.y],[j3.x,j3.y]].forEach(([x,y],i)=>{
+        ctx.beginPath(); ctx.arc(x,y,i===3?6:5,0,7);
+        ctx.fillStyle=COLORS.panel; ctx.fill(); ctx.strokeStyle=COLORS.ink; ctx.lineWidth=1.4; ctx.stroke();
+      });
+
+      const err=Math.hypot(target.x-p.x3,target.y-p.y3);
+      readoutEl.innerHTML =
+        rowHTML('&theta;1',deg(t[0]),'deg')+
+        rowHTML('&theta;2',deg(t[1]),'deg')+
+        rowHTML('&theta;3',deg(t[2]),'deg')+
+        rowHTML('tip error',(err*1000).toFixed(2),'mm')+
+        flagHTML(err<0.01?'TIP LOCKED':'RE-CONVERGING', err<0.01);
+    }
+  };
+})();
+
+/* =========================================================================
+   MODULE 5 — GRASP / FRICTION-CONE ANALYZER
+   ========================================================================= */
+const M5=(function(){
+  let mu=0.5, objMass=1.2;
+  let poly=[]; // world coords, meters, y-up, centered near origin
+  let ox,oy,scale;
+  let contacts=[]; // {edgeIdx, t (0..1), pos, normal}
+
+  function layout(){ scale=Math.min(cssW,cssH)*0.28; ox=cssW*0.42; oy=cssH*0.5; }
+  function buildPoly(){
+    poly=[{x:-0.6,y:-0.45},{x:0.6,y:-0.45},{x:0.65,y:0.4},{x:-0.15,y:0.55},{x:-0.65,y:0.15}];
+  }
+  function toScreen(p){ return {x:ox+p.x*scale, y:oy-p.y*scale}; }
+  function toWorld(sx,sy){ return {x:(sx-ox)/scale, y:-(sy-oy)/scale}; }
+
+  function edgeNormalInward(a,b,centroid){
+    const ex=b.x-a.x, ey=b.y-a.y;
+    let nx=ey, ny=-ex; const len=Math.hypot(nx,ny)||1; nx/=len; ny/=len;
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const toC={x:centroid.x-mx,y:centroid.y-my};
+    if(nx*toC.x+ny*toC.y<0){ nx=-nx; ny=-ny; }
+    return {x:nx,y:ny};
+  }
+  function centroidOf(pts){
+    let cx=0,cy=0; pts.forEach(p=>{cx+=p.x;cy+=p.y;}); return {x:cx/pts.length,y:cy/pts.length};
+  }
+  function nearestEdgePoint(wx,wy){
+    let best=null, bd=Infinity;
+    const c=centroidOf(poly);
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i], b=poly[(i+1)%poly.length];
+      const abx=b.x-a.x, aby=b.y-a.y;
+      const t=clamp(((wx-a.x)*abx+(wy-a.y)*aby)/(abx*abx+aby*aby||1),0,1);
+      const px=a.x+abx*t, py=a.y+aby*t;
+      const d=Math.hypot(px-wx,py-wy);
+      if(d<bd){ bd=d; best={edgeIdx:i, t, pos:{x:px,y:py}, normal:edgeNormalInward(a,b,c)}; }
+    }
+    return best;
+  }
+  function analyze(){
+    // gather extreme ray angles (world math coords, y-up, angle 0 = +x)
+    const alpha=Math.atan(mu);
+    const rays=[];
+    contacts.forEach(c=>{
+      const base=Math.atan2(c.normal.y,c.normal.x);
+      rays.push(base-alpha, base+alpha);
+    });
+    if(rays.length<2) return {closure:false, canHold:false, rays:[]};
+    rays.sort((a,b)=>a-b);
+    let maxGap=-1, gapStart=0;
+    for(let i=0;i<rays.length;i++){
+      const a=rays[i], b=(i+1<rays.length)?rays[i+1]:rays[0]+2*Math.PI;
+      const gap=b-a;
+      if(gap>maxGap){ maxGap=gap; gapStart=a; }
+    }
+    const closure = maxGap <= Math.PI;
+    const upAngle=Math.PI/2; // need to push up to resist gravity
+    let a=((upAngle-gapStart)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+    const inGap = a < maxGap;
+    return {closure, canHold: !inGap, rays, alpha};
+  }
+
+  return {
+    id:'grasp', glyph:'&#9995;', label:'Friction-Cone Grasp Check',
+    blurb:'Click near an edge to place up to three fingers. See whether friction alone can actually hold the object up.',
+    explain:'Each contact can only push, and only within a <b>friction cone</b> of half-angle atan(&mu;) around its inward normal. The shaded wedges are what each finger can actually produce. If the combined cones cannot span "straight up," friction alone cannot resist gravity, no matter how hard you squeeze &mdash; this ignores torque balance, so treat it as a necessary, not sufficient, check.',
+    controlsHTML:
+      '<div class="ctrl"><label>Friction &mu;<span class="val" id="c5_mul">'+mu+'</span></label>'+
+      '<input type="range" id="c5_mu" min="0.05" max="1.2" step="0.05" value="'+mu+'"></div>'+
+      '<div class="ctrl"><label>Object mass<span class="val" id="c5_ml">'+objMass+'</span></label>'+
+      '<input type="range" id="c5_m" min="0.2" max="3" step="0.1" value="'+objMass+'"></div>'+
+      '<button class="btn" id="c5_clear">Clear contacts</button>'+
+      '<div class="hint">Click near the object outline to add a finger (max 3).</div>',
+    onMount(){
+      layout(); buildPoly(); contacts=[];
+      document.getElementById('c5_mu').addEventListener('input',e=>{mu=+e.target.value; document.getElementById('c5_mul').textContent=mu;});
+      document.getElementById('c5_m').addEventListener('input',e=>{objMass=+e.target.value; document.getElementById('c5_ml').textContent=objMass;});
+      document.getElementById('c5_clear').addEventListener('click',()=>{contacts=[];});
+      // sensible default contacts
+      const c=centroidOf(poly);
+      const e0=nearestEdgePoint(-0.6,-0.1); const e1=nearestEdgePoint(0.62,-0.05);
+      if(e0) contacts.push(e0); if(e1) contacts.push(e1);
+    },
+    onResize(){ layout(); },
+    onPointerDown(){
+      const w=toWorld(pointer.x,pointer.y);
+      const c=nearestEdgePoint(w.x,w.y);
+      if(!c) return;
+      const dToObj=Math.hypot(c.pos.x-w.x,c.pos.y-w.y);
+      if(dToObj>0.35) return;
+      if(contacts.length>=3) contacts.shift();
+      contacts.push(c);
+    },
+    update(dt){},
+    render(){
+      clearCanvas();
+      // object
+      ctx.beginPath();
+      poly.forEach((p,i)=>{ const s=toScreen(p); i? ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); });
+      ctx.closePath();
+      ctx.fillStyle='rgba(147,166,182,0.10)';
+      ctx.fill();
+      ctx.strokeStyle=COLORS.inkDim; ctx.lineWidth=2; ctx.stroke();
+
+      const res=analyze();
+
+      // friction cones
+      const coneLen=70;
+      contacts.forEach(c=>{
+        const s=toScreen(c.pos);
+        const base=Math.atan2(-c.normal.y,c.normal.x); // screen space flips y
+        const a1=base-res.alpha, a2=base+res.alpha;
+        ctx.beginPath();
+        ctx.moveTo(s.x,s.y);
+        ctx.lineTo(s.x+coneLen*Math.cos(a1), s.y+coneLen*Math.sin(a1));
+        ctx.lineTo(s.x+coneLen*Math.cos(a2), s.y+coneLen*Math.sin(a2));
+        ctx.closePath();
+        ctx.fillStyle= res.closure? 'rgba(79,209,197,0.16)' : 'rgba(242,169,59,0.14)';
+        ctx.fill();
+        ctx.strokeStyle= res.closure? COLORS.cyan : COLORS.amber;
+        ctx.lineWidth=1.3; ctx.stroke();
+        ctx.beginPath(); ctx.arc(s.x,s.y,6,0,7); ctx.fillStyle=COLORS.ink; ctx.fill();
+      });
+
+      // gravity arrow
+      const c=centroidOf(poly); const cs=toScreen(c);
+      const wlen=20+objMass*14;
+      ctx.strokeStyle=COLORS.danger; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(cs.x,cs.y); ctx.lineTo(cs.x,cs.y+wlen); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cs.x,cs.y+wlen); ctx.lineTo(cs.x-5,cs.y+wlen-9); ctx.lineTo(cs.x+5,cs.y+wlen-9); ctx.closePath();
+      ctx.fillStyle=COLORS.danger; ctx.fill();
+      ctx.fillStyle=COLORS.muted; ctx.font='10px JetBrains Mono';
+      ctx.fillText('mg',cs.x+8,cs.y+wlen*0.6);
+
+      readoutEl.innerHTML =
+        rowHTML('contacts',contacts.length)+
+        rowHTML('&mu;',fmtNum(mu,2))+
+        rowHTML('cone half-angle',fmtNum(Math.atan(mu)*180/Math.PI,1),'deg')+
+        rowHTML('object mass',fmtNum(objMass,1),'kg')+
+        flagHTML(res.closure?'FORCE-CLOSURE ACHIEVED':'NOT FULLY CLOSED', res.closure)+
+        flagHTML(res.canHold?'CAN RESIST ITS WEIGHT':'WILL SLIP UNDER GRAVITY', res.canHold);
+    }
+  };
+})();
+
+/* =========================================================================
+   MODULE 6 — NOISY LOCALIZATION (Kalman filter)
+   ========================================================================= */
+const M6=(function(){
+  let xTrue=0, vTrue=0.5;
+  let xEst=0, P=1;
+  let Q=0.02, R=0.6;
+  let tAcc=0, measTimer=0, measPeriod=0.5;
+  let lastMeas=null;
+  let hist=[]; // {t,true,meas,est,sig}
+  let tClock=0;
+  const trackW=()=>cssW*0.86;
+
+  return {
+    id:'kalman', glyph:'&#8767;', label:'Noisy Localization',
+    blurb:'A robot only knows a noisy, occasional GPS ping. Watch a Kalman filter fuse it with its own motion model.',
+    explain:'The robot never sees its true position (cyan) — only sparse, noisy pings (grey dots). A <b>Kalman filter</b> blends what it expects from its own motion with each new measurement, weighted by how much it trusts each one, to produce a smooth estimate (amber) with a shrinking uncertainty band. Crank measurement noise up and the filter leans harder on its own prediction; crank process noise up and it leans harder on each new ping.',
+    controlsHTML:
+      '<div class="ctrl"><label>Process noise Q<span class="val" id="c6_ql">'+Q+'</span></label>'+
+      '<input type="range" id="c6_q" min="0.002" max="0.3" step="0.002" value="'+Q+'"></div>'+
+      '<div class="ctrl"><label>Measurement noise R<span class="val" id="c6_rl">'+R+'</span></label>'+
+      '<input type="range" id="c6_r" min="0.05" max="2.5" step="0.05" value="'+R+'"></div>'+
+      '<button class="btn" id="c6_reset">Restart run</button>',
+    onMount(){
+      xTrue=0;vTrue=0.5;xEst=0;P=1;tAcc=0;measTimer=0;hist=[];tClock=0;lastMeas=null;
+      document.getElementById('c6_q').addEventListener('input',e=>{Q=+e.target.value; document.getElementById('c6_ql').textContent=Q;});
+      document.getElementById('c6_r').addEventListener('input',e=>{R=+e.target.value; document.getElementById('c6_rl').textContent=R;});
+      document.getElementById('c6_reset').addEventListener('click',()=>{xTrue=0;xEst=0;P=1;hist=[];tClock=0;measTimer=0;});
+    },
+    onResize(){},
+    update(dt){
+      dt=Math.min(dt,0.05);
+      tClock+=dt;
+      // true motion: gentle drift + wander
+      vTrue += (Math.random()-0.5)*0.15*dt*10;
+      vTrue = clamp(vTrue,-1.2,1.2);
+      xTrue += vTrue*dt;
+      // KF predict
+      xEst += vTrue*0*dt; // filter doesn't know velocity, position random-walk model
+      P += Q;
+      measTimer+=dt;
+      let meas=null;
+      if(measTimer>=measPeriod){
+        measTimer=0;
+        meas = xTrue + (Math.random()*2-1)*Math.sqrt(R)*1.4;
+        const K = P/(P+R);
+        xEst = xEst + K*(meas-xEst);
+        P = (1-K)*P;
+        lastMeas=meas;
+      }
+      hist.push({t:tClock,tr:xTrue,meas:meas,est:xEst,sig:Math.sqrt(P)});
+      if(hist.length>400) hist.shift();
+    },
+    render(){
+      clearCanvas();
+      const trackY=cssH*0.28, trackX0=cssW*0.06, trackLen=trackW();
+      // track
+      ctx.strokeStyle=COLORS.grid; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(trackX0,trackY); ctx.lineTo(trackX0+trackLen,trackY); ctx.stroke();
+      const wrap=(x)=> trackX0 + ((x%10)+10)%10 /10*trackLen;
+      // uncertainty band on track
+      const P_now = hist.length? hist[hist.length-1].sig:1;
+      const ex0=wrap(xEst-P_now), ex1=wrap(xEst+P_now);
+      ctx.fillStyle='rgba(242,169,59,0.18)';
+      ctx.fillRect(Math.min(ex0,ex1),trackY-14,Math.abs(ex1-ex0)||2,28);
+      // true
+      ctx.beginPath(); ctx.arc(wrap(xTrue),trackY,7,0,7); ctx.fillStyle=COLORS.cyan; ctx.fill();
+      // estimate
+      ctx.beginPath(); ctx.arc(wrap(xEst),trackY,6,0,7); ctx.fillStyle=COLORS.amber; ctx.fill();
+      ctx.strokeStyle=COLORS.bg; ctx.lineWidth=1.5; ctx.stroke();
+      // last measurement tick
+      if(lastMeas!==null){
+        const mx=wrap(lastMeas);
+        ctx.strokeStyle=COLORS.muted; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(mx,trackY-20); ctx.lineTo(mx,trackY-8); ctx.stroke();
+      }
+      ctx.fillStyle=COLORS.muted; ctx.font='10px JetBrains Mono';
+      ctx.fillText('cyan = true position   amber = filter estimate (\u00B1\u03C3 band)   grey tick = last measurement',trackX0,trackY+34);
+
+      // strip chart
+      const chY0=cssH*0.42, chH=cssH*0.5, chX0=trackX0, chW=trackLen;
+      ctx.strokeStyle=COLORS.grid; ctx.strokeRect(chX0,chY0,chW,chH);
+      if(hist.length>2){
+        const tMin=hist[0].t, tMax=hist[hist.length-1].t;
+        let ymin=Infinity,ymax=-Infinity;
+        hist.forEach(h=>{ ymin=Math.min(ymin,h.tr,h.est); ymax=Math.max(ymax,h.tr,h.est); });
+        ymin-=0.5; ymax+=0.5;
+        const X=(t)=> chX0 + (t-tMin)/((tMax-tMin)||1)*chW;
+        const Y=(v)=> chY0+chH - (v-ymin)/((ymax-ymin)||1)*chH;
+        // sigma band
+        ctx.beginPath();
+        hist.forEach((h,i)=>{ const x=X(h.t), y=Y(h.est+h.sig); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+        for(let i=hist.length-1;i>=0;i--){ const h=hist[i]; ctx.lineTo(X(h.t),Y(h.est-h.sig)); }
+        ctx.closePath();
+        ctx.fillStyle='rgba(242,169,59,0.12)'; ctx.fill();
+        // true line
+        ctx.beginPath(); hist.forEach((h,i)=>{const x=X(h.t),y=Y(h.tr); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+        ctx.strokeStyle=COLORS.cyan; ctx.lineWidth=1.6; ctx.stroke();
+        // estimate line
+        ctx.beginPath(); hist.forEach((h,i)=>{const x=X(h.t),y=Y(h.est); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+        ctx.strokeStyle=COLORS.amber; ctx.lineWidth=2; ctx.stroke();
+        // measurement dots
+        ctx.fillStyle='rgba(147,166,182,0.7)';
+        hist.forEach(h=>{ if(h.meas!==null && h.meas!==undefined){ const x=X(h.t),y=Y(h.meas); ctx.beginPath(); ctx.arc(x,y,2.6,0,7); ctx.fill(); } });
+      }
+
+      readoutEl.innerHTML =
+        rowHTML('true x',fmtNum(xTrue,2))+
+        rowHTML('estimate x&#770;',fmtNum(xEst,2))+
+        rowHTML('uncertainty &sigma;',fmtNum(Math.sqrt(P),3))+
+        rowHTML('error',fmtNum(Math.abs(xTrue-xEst),3))+
+        rowHTML('last measurement',lastMeas!==null?fmtNum(lastMeas,2):'--');
+    }
+  };
+})();
+
+/* ---------- module registry / app shell ---------- */
+const MODULES=[M1,M2,M3,M4,M5,M6];
+let currentIdx=0;
+function cur(){ return MODULES[currentIdx]; }
+
+function buildRack(){
+  rackEl.innerHTML='';
+  MODULES.forEach((m,i)=>{
+    const el=document.createElement('div');
+    el.className='rack-item'+(i===currentIdx?' active':'');
+    el.innerHTML='<span class="glyph">'+m.glyph+'</span><span class="label">'+m.label+'</span>';
+    el.addEventListener('click',()=>selectModule(i));
+    rackEl.appendChild(el);
+  });
+}
+function selectModule(i){
+  currentIdx=i;
+  buildRack();
+  const m=cur();
+  titleEl.textContent=m.label;
+  blurbEl.textContent=m.blurb;
+  explainEl.innerHTML=m.explain;
+  controlsEl.innerHTML=m.controlsHTML||'';
+  legendEl.style.display='none';
+  fitCanvas();
+  if(m.onMount) m.onMount();
+}
+
+let lastTime=null;
+function loop(ts){
+  if(lastTime===null) lastTime=ts;
+  const dt=Math.min((ts-lastTime)/1000,0.05);
+  lastTime=ts;
+  const m=cur();
+  if(m.update) m.update(dt);
+  if(m.render) m.render();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize',()=>{ fitCanvas(); if(cur().onResize) cur().onResize(); });
+
+fitCanvas();
+buildRack();
+selectModule(0);
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
